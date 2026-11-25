@@ -678,7 +678,7 @@ function updateNotice() {
         msgs.push(`ℹ️ ${title} ยังไม่มีข้อมูลในชีต — แสดงค่าเริ่มต้น (รายชื่อพนักงานคัดลอกจากเดือนก่อนหน้า) จะบันทึกเมื่อมีการแก้ไขหรือกด 💾 บันทึก`);
     }
     if (!Object.keys(holidays).some(k => k.startsWith(cur.year + '-'))) {
-        msgs.push(`📅 ยังไม่มีวันหยุดนักขัตฤกษ์ของปี ${cur.year} — เพิ่มได้ที่ชีต "Holidays" ใน Google Sheet (รูปแบบ ${cur.year}-01-01 | ชื่อวันหยุด)`);
+        msgs.push(`📅 ยังไม่มีวันหยุดนักขัตฤกษ์ของปี ${cur.year} (Google ปฏิทินยังไม่มีข้อมูลปีนี้) — เพิ่มเองได้ที่ชีต "Holidays" ใน Google Sheet (รูปแบบ ${cur.year}-01-01 | ชื่อวันหยุด)`);
     }
     monthNotice.innerHTML = '';
     msgs.forEach(m => { const d = document.createElement('div'); d.textContent = m; monthNotice.appendChild(d); });
@@ -710,6 +710,7 @@ async function loadMonth(year, month) {
     showLoading(`⏳ กำลังโหลด ${MONTH_NAMES[month - 1]} ${year}…`);
     try {
         const res = await api('getMonth', year, month);
+        if (res.holidays) holidays = res.holidays;   // มีวันหยุดใหม่ที่ดึงจาก Google ปฏิทิน
         cur = { year, month, employees: res.employees, days: res.days || {}, saved: res.saved };
         normalizeMonth();
         editVersion = savedVersion = 0;
