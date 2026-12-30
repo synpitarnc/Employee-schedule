@@ -152,6 +152,7 @@
         .dot-leave        { background-color: #78350f; }
         .dot-vacation     { background-color: #7c2d12; }
         .dot-ot           { background-color: #0f4c2a; border: 1px solid #22c55e; }
+        .dot-maternity    { background-color: #831843; }
         .dot-holiday      { background-color: #7f1d1d; }
 
         /* ===== Table ===== */
@@ -280,6 +281,7 @@
         .val-vacation     { background-color: #7c2d12; color: #fed7aa; }
 
         .val-ot           { background-color: #0f4c2a; color: #86efac; border: 1px solid #22c55e; }
+        .val-maternity    { background-color: #831843; color: #fbcfe8; }
 
         /* div ที่ใช้แทน select ตอนปริ้น */
         .status-print-div {
@@ -430,6 +432,26 @@
 
         #saveToast.error { background: #b91c1c; }
 
+        /* ===== ลาคลอด ===== */
+        button.mat-btn { background-color: #831843; color: #fbcfe8; border: none; }
+        #matModal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
+        #matModal.show { display: flex; }
+        #matModal .box { background: #1e1e1e; border: 1px solid #444; border-radius: 12px; padding: 20px 22px; width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px; }
+        #matModal h3 { margin: 0; color: #fff; font-size: 1.05rem; }
+        #matModal label { color: #ccc; font-size: 0.88rem; display: flex; flex-direction: column; gap: 4px; }
+        #matModal input[type=date], #matModal input[type=number], #matModal select {
+            padding: 8px 10px; border-radius: 8px; border: 1px solid #555; background: #2d2d2d; color: #fff;
+            font-family: 'Sarabun', sans-serif; font-size: 0.95rem; color-scheme: dark;
+        }
+        #matModal .modes { display: flex; gap: 16px; flex-wrap: wrap; color: #ddd; font-size: 0.9rem; }
+        #matModal .modes label { flex-direction: row; align-items: center; gap: 6px; color: #ddd; }
+        #matModal .inline { flex-direction: row !important; align-items: center; gap: 8px !important; }
+        #matModal .link-btn { background: none; border: none; color: #f9a8d4; text-decoration: underline; padding: 0; font-size: 0.85rem; cursor: pointer; align-self: flex-start; }
+        .mat-preview { background: #2a1320; border: 1px solid #831843; color: #fbcfe8; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; line-height: 1.5; }
+        .mat-preview.err { background: #3b1515; border-color: #7f1d1d; color: #fecaca; }
+        #matModal .row { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+        @media print { #matModal { display: none !important; } }
+
         @media print {
             #loading, .month-notice { display: none !important; }
         }
@@ -447,6 +469,7 @@
                 <select id="monthSelect" title="เลือกเดือน"></select>
                 <select id="yearSelect" title="เลือกปี"></select>
                 <button class="save-btn" id="saveBtn" onclick="saveNow()">💾 บันทึก</button>
+                <button class="mat-btn" onclick="openMaternity()" title="ลงวันลาคลอดหลายวัน/หลายเดือนอัตโนมัติ">🤱 ลาคลอด</button>
                 <button class="print-btn" onclick="printSheet()">🖨️ พิมพ์</button>
                 <button class="print-btn img-btn" onclick="exportImage('png')" title="บันทึกเป็นรูป PNG ขนาด A4">🖼️ PNG</button>
                 <button class="print-btn img-btn" onclick="exportImage('jpg')" title="บันทึกเป็นรูป JPG ขนาด A4">🖼️ JPG</button>
@@ -474,6 +497,7 @@
         <div class="legend-item"><span class="dot dot-leave"></span> ลากิจ</div>
         <div class="legend-item"><span class="dot dot-vacation"></span> ลาพักร้อน</div>
         <div class="legend-item"><span class="dot dot-ot"></span> OT พิเศษ</div>
+        <div class="legend-item"><span class="dot dot-maternity"></span> ลาคลอด</div>
         <div class="legend-item"><span class="dot dot-holiday"></span> วันหยุดนักขัตฤกษ์</div>
     </div>
 
@@ -492,6 +516,37 @@
 </div>
 
 <div id="saveToast">✅ บันทึกเรียบร้อย!</div>
+<div id="matModal">
+    <div class="box">
+        <h3>🤱 ลาคลอด</h3>
+        <label>พนักงาน
+            <select id="matEmp" onchange="updateMatPreview()"></select>
+        </label>
+        <label>วันเริ่มลา
+            <input type="date" id="matStart" oninput="updateMatPreview()">
+        </label>
+        <div class="modes">
+            <label><input type="radio" name="matMode" value="months" onchange="setMatMode('months')" checked> กำหนดเป็นจำนวนเดือน</label>
+            <label><input type="radio" name="matMode" value="range" onchange="setMatMode('range')"> กำหนดวันสิ้นสุด</label>
+        </div>
+        <label id="matMonthsRow" class="inline">ลา
+            <input type="number" id="matMonths" min="1" max="12" value="3" style="width:80px" oninput="updateMatPreview()"> เดือน
+        </label>
+        <label id="matEndRow" style="display:none">ถึงวันที่ (วันสุดท้ายที่ลา)
+            <input type="date" id="matEnd" oninput="updateMatPreview()">
+        </label>
+        <button type="button" class="link-btn" onclick="matLegalDays()">ใช้ 98 วันตามกฎหมายแรงงาน</button>
+        <label class="inline"><input type="checkbox" id="matKeepOff" onchange="updateMatPreview()"> คงวันหยุดประจำไว้ (ไม่เปลี่ยนเป็นลาคลอด)</label>
+        <div id="matPreview" class="mat-preview"></div>
+        <div class="row">
+            <button type="button" class="print-btn" onclick="submitMaternity('clear')" title="ช่องที่เป็นลาคลอดในช่วงนี้ กลับเป็นค่าเริ่มต้น">🧹 ล้างลาคลอดช่วงนี้</button>
+            <span style="display:flex;gap:8px">
+                <button type="button" class="print-btn" onclick="closeMaternity()">ยกเลิก</button>
+                <button type="button" class="mat-btn" onclick="submitMaternity('apply')">✅ บันทึกลาคลอด</button>
+            </span>
+        </div>
+    </div>
+</div>
 <div id="loading"><div class="box" id="loadingText">⏳ กำลังโหลด…</div></div>
 
 <script>
@@ -513,6 +568,7 @@ const STATUS_OPTIONS = [
     ['leave',        'ลากิจ'],
     ['vacation',     'ลาพักร้อน'],
     ['ot',           'OT พิเศษ'],
+    ['maternity',    'ลาคลอด'],
 ];
 const STATUS_LABEL = Object.fromEntries(STATUS_OPTIONS);
 
@@ -525,6 +581,7 @@ const SUMMARY_ROWS = [
     { key: 'leave',        label: 'ลากิจ',         color: '#fde68a' },
     { key: 'vacation',     label: 'ลาพักร้อน',     color: '#fdba74' },
     { key: 'ot',           label: 'OT พิเศษ',      color: '#86efac' },
+    { key: 'maternity',    label: 'ลาคลอด',        color: '#f9a8d4' },
 ];
 
 const AUTOSAVE_MS = 1500;   // บันทึกอัตโนมัติหลังแก้ไข 1.5 วินาที
@@ -918,7 +975,7 @@ function updateSummary() {
 
     SUMMARY_ROWS.forEach(({ key, label, color }) => {
         const hasAny = counts.some(c => c[key] > 0);
-        if (!hasAny && ['sick', 'leave', 'vacation', 'off-extra'].includes(key)) return;
+        if (!hasAny && ['sick', 'leave', 'vacation', 'off-extra', 'maternity'].includes(key)) return;
 
         const tr = document.createElement('tr');
         tr.className = 'summary-row';
@@ -954,6 +1011,120 @@ function addEmployee() {
     }
     renderTable();
     markDirty();
+}
+
+/* =========================================================
+   ลาคลอด: กำหนดเป็นจำนวนเดือน หรือ วันที่เริ่ม–สิ้นสุด
+   ระบบลงตารางให้อัตโนมัติทุกเดือนในช่วงนั้น (ข้ามเดือน/ข้ามปีได้)
+   ========================================================= */
+const MONTH_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const pad2 = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const thDate  = d => `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+function parseIso(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 ? d : null;
+}
+/** วันสุดท้ายของการลา N เดือน เช่น เริ่ม 15 ม.ค. ลา 3 เดือน → 14 เม.ย. */
+function endAfterMonths(start, n) {
+    const t = new Date(start.getFullYear(), start.getMonth() + n, 1);
+    const day = Math.min(start.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate());
+    return new Date(t.getFullYear(), t.getMonth(), day - 1);
+}
+
+function openMaternity() {
+    if (!cur) return;
+    const sel = $('matEmp');
+    sel.innerHTML = '';
+    cur.employees.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+    const today = new Date();
+    const start = (today.getFullYear() === cur.year && today.getMonth() + 1 === cur.month) ? today : new Date(cur.year, cur.month - 1, 1);
+    $('matStart').value = isoDate(start);
+    $('matMonths').value = 3;
+    $('matEnd').value = isoDate(endAfterMonths(start, 3));
+    setMatMode('months');
+    $('matKeepOff').checked = false;
+    $('matModal').classList.add('show');
+    updateMatPreview();
+}
+function closeMaternity() { $('matModal').classList.remove('show'); }
+
+function setMatMode(mode) {
+    document.querySelectorAll('input[name="matMode"]').forEach(r => r.checked = r.value === mode);
+    $('matMonthsRow').style.display = mode === 'months' ? '' : 'none';
+    $('matEndRow').style.display    = mode === 'range'  ? '' : 'none';
+    updateMatPreview();
+}
+function matLegalDays() {   // 98 วัน ตาม พ.ร.บ.คุ้มครองแรงงาน
+    const s = parseIso($('matStart').value);
+    if (!s) return;
+    $('matEnd').value = isoDate(new Date(s.getFullYear(), s.getMonth(), s.getDate() + 97));
+    setMatMode('range');
+}
+
+function matRange() {
+    const start = parseIso($('matStart').value);
+    if (!start) return { error: 'กรุณาเลือกวันเริ่มลา' };
+    let end;
+    if (document.querySelector('input[name="matMode"]:checked').value === 'months') {
+        const n = parseInt($('matMonths').value, 10);
+        if (!(n >= 1 && n <= 12)) return { error: 'จำนวนเดือนต้องอยู่ระหว่าง 1 – 12' };
+        end = endAfterMonths(start, n);
+    } else {
+        end = parseIso($('matEnd').value);
+        if (!end) return { error: 'กรุณาเลือกวันสิ้นสุด' };
+    }
+    if (end < start) return { error: 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม' };
+    const days = Math.round((end - start) / 864e5) + 1;
+    if (days > 400) return { error: 'ช่วงวันลายาวเกินไป (สูงสุด 400 วัน)' };
+    const months = [];
+    for (let y = start.getFullYear(), m = start.getMonth(); y * 12 + m <= end.getFullYear() * 12 + end.getMonth(); m++) {
+        if (m > 11) { m = 0; y++; }
+        months.push(`${MONTH_SHORT[m]} ${y}`);
+    }
+    return { start, end, days, months };
+}
+
+function updateMatPreview() {
+    const r = matRange();
+    const box = $('matPreview');
+    if (r.error) { box.textContent = '⚠ ' + r.error; box.className = 'mat-preview err'; return; }
+    box.className = 'mat-preview';
+    box.textContent = `${$('matEmp').value}: ${thDate(r.start)} – ${thDate(r.end)} รวม ${r.days} วัน (ลงตาราง ${r.months.length} เดือน: ${r.months.join(', ')})`;
+}
+
+async function submitMaternity(mode) {
+    const r = matRange();
+    if (r.error) { updateMatPreview(); return; }
+    const emp = $('matEmp').value;
+    const msg = mode === 'clear'
+        ? `ล้าง "ลาคลอด" ของ ${emp}\nตั้งแต่ ${thDate(r.start)} ถึง ${thDate(r.end)} กลับเป็นค่าเริ่มต้น?`
+        : `บันทึกลาคลอดของ ${emp}\n${thDate(r.start)} – ${thDate(r.end)} รวม ${r.days} วัน\nเดือนที่จะถูกแก้: ${r.months.join(', ')}\n\n(ช่องในช่วงนี้จะถูกเปลี่ยนเป็น "ลาคลอด" ทั้งหมด${$('matKeepOff').checked ? ' ยกเว้นวันหยุดประจำ' : ''})`;
+    if (!confirm(msg)) return;
+    if ((isDirty() || saving) && !(await saveNow(true))) return;   // บันทึกที่แก้ค้างไว้ก่อน
+
+    closeMaternity();
+    showLoading(mode === 'clear' ? '⏳ กำลังล้างวันลาคลอด…' : '⏳ กำลังลงวันลาคลอด…');
+    try {
+        const res = await api('applyLeave', {
+            employee: emp, start: isoDate(r.start), end: isoDate(r.end),
+            status: mode === 'clear' ? 'clear' : 'maternity',
+            keepRegularOff: $('matKeepOff').checked,
+        });
+        savedMonths = new Set(res.savedMonths);
+        hideLoading();
+        let t = mode === 'clear' ? `✅ ล้างแล้ว ${res.changed} ช่อง` : `✅ ลงลาคลอดแล้ว ${res.changed} ช่อง (${res.months.length} เดือน)`;
+        if (res.skipped.length) {
+            t += ` — ข้าม ${res.skipped.map(k => { const [y, m] = k.split('-'); return MONTH_SHORT[m - 1] + ' ' + y; }).join(', ')} เพราะไม่มี ${emp} ในเดือนนั้น`;
+        }
+        toast(t, res.skipped.length > 0);
+        await loadMonth(cur.year, cur.month);
+    } catch (err) {
+        hideLoading();
+        toast('⚠ บันทึกลาคลอดไม่สำเร็จ: ' + (err.message || err), true);
+    }
 }
 
 function deleteEmployee(index) {
